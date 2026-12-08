@@ -5,6 +5,9 @@ import {
   DELIVERY_CONFIG,
   DEFAULT_STATE,
   formatRub,
+  formatMeters,
+  getModuleById,
+  clampDimensions,
   calculateEstimate,
 } from './data.js';
 import { renderFacadeSVG, renderFloorplanSVG } from './blueprint.js';
@@ -28,6 +31,11 @@ const breakdownListEl = document.getElementById('breakdown-list');
 const moduleContainer = document.getElementById('module-options');
 const facadeContainer = document.getElementById('facade-options');
 const addonContainer = document.getElementById('addon-options');
+const widthSlider = document.getElementById('width-slider');
+const widthValueEl = document.getElementById('width-value');
+const depthSlider = document.getElementById('depth-slider');
+const depthValueEl = document.getElementById('depth-value');
+const resetDimsBtn = document.getElementById('btn-reset-dims');
 const distanceSlider = document.getElementById('distance-slider');
 const distanceValueEl = document.getElementById('distance-value');
 const timelineGrid = document.getElementById('timeline-grid');
@@ -52,14 +60,22 @@ function loadStateFromUrl() {
   const validOptionIds = new Set(OPTIONS.map((o) => o.id));
 
   const m = params.get('m');
+  const w = params.get('w');
+  const d = params.get('d');
   const f = params.get('f');
   const o = params.get('o');
   const km = params.get('km');
   const v = params.get('v');
   const t = params.get('t');
 
+  const moduleId = m && validModuleIds.has(m) ? m : DEFAULT_STATE.moduleId;
+  const mod = getModuleById(moduleId);
+  const dims = clampDimensions(w !== null ? Number(w) : mod.widthMm, d !== null ? Number(d) : mod.depthMm, mod);
+
   return {
-    moduleId: m && validModuleIds.has(m) ? m : DEFAULT_STATE.moduleId,
+    moduleId,
+    widthMm: dims.widthMm,
+    depthMm: dims.depthMm,
     facadeId: f && validFacadeIds.has(f) ? f : DEFAULT_STATE.facadeId,
     options:
       o !== null
@@ -80,6 +96,8 @@ function loadStateFromUrl() {
 function syncStateToUrl() {
   const params = new URLSearchParams();
   params.set('m', state.moduleId);
+  params.set('w', String(state.widthMm));
+  params.set('d', String(state.depthMm));
   params.set('f', state.facadeId);
   params.set('o', state.options.join(','));
   params.set('km', String(state.distanceKm));
@@ -221,6 +239,12 @@ function updateUI() {
   distanceSlider.value = String(state.distanceKm);
   distanceValueEl.textContent = state.distanceKm === 0 ? 'Самовывоз' : `${state.distanceKm} км`;
 
+  widthSlider.value = String(est.widthMm);
+  widthValueEl.textContent = `${formatMeters(est.widthMm)} м`;
+  depthSlider.value = String(est.depthMm);
+  depthValueEl.textContent = `${formatMeters(est.depthMm)} м`;
+  resetDimsBtn.hidden = !est.isCustomSize;
+
   // Estimate card
   animateTotalPrice(est.total);
   monthlyPriceEl.textContent = `Ипотека / рассрочка от ${formatRub(est.monthlyPayment)}/мес`;
@@ -257,7 +281,7 @@ function updateUI() {
   const optList = est.selectedOptions.length
     ? est.selectedOptions.map((o) => o.title).join(', ')
     : 'базовая комплектация';
-  formSummaryText.textContent = `${est.mod.title} (${est.mod.code}), фасад «${est.facade.name}», опции: ${optList}, доставка: ${state.distanceKm === 0 ? 'самовывоз' : `${state.distanceKm} км`}. Итого: ${formatRub(est.total)}.`;
+  formSummaryText.textContent = `${est.mod.short} · ${est.houseArea} м² (${est.dimensionsLabel}), фасад «${est.facade.name}», опции: ${optList}, доставка: ${state.distanceKm === 0 ? 'самовывоз' : `${state.distanceKm} км`}. Итого: ${formatRub(est.total)}.`;
 
   previewTelegram.textContent = est.telegramMessage;
   previewJson.textContent = JSON.stringify(est.payload, null, 2);
@@ -302,11 +326,32 @@ function bindEvents() {
     });
   });
 
-  // Modules
+  // Modules (clicking a preset resets dimensions to preset defaults)
   moduleContainer.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-module]');
     if (!btn) return;
     state.moduleId = btn.dataset.module;
+    const mod = getModuleById(state.moduleId);
+    state.widthMm = mod.widthMm;
+    state.depthMm = mod.depthMm;
+    updateUI();
+  });
+
+  // Custom dimensions sliders
+  widthSlider.addEventListener('input', () => {
+    state.widthMm = Number(widthSlider.value);
+    updateUI();
+  });
+
+  depthSlider.addEventListener('input', () => {
+    state.depthMm = Number(depthSlider.value);
+    updateUI();
+  });
+
+  resetDimsBtn.addEventListener('click', () => {
+    const mod = getModuleById(state.moduleId);
+    state.widthMm = mod.widthMm;
+    state.depthMm = mod.depthMm;
     updateUI();
   });
 

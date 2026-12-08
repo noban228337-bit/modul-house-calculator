@@ -148,8 +148,19 @@ export const DELIVERY_CONFIG = {
   maxKm: 500,
 };
 
+export const DIMENSION_LIMITS = {
+  minWidthMm: 5000,
+  maxWidthMm: 15000,
+  minDepthMm: 4000,
+  maxDepthMm: 10000,
+  stepMm: 500,
+  pricePerM2: 56000,
+};
+
 export const DEFAULT_STATE = {
   moduleId: 'm48',
+  widthMm: 8000,
+  depthMm: 6000,
   facadeId: 'cedar',
   options: ['glazing', 'terrace'],
   distanceKm: 60,
@@ -165,6 +176,10 @@ export function formatMm(value) {
   return value.toLocaleString('ru-RU');
 }
 
+export function formatMeters(mm) {
+  return (mm / 1000).toFixed(1);
+}
+
 export function getModuleById(id) {
   return MODULES.find((m) => m.id === id) || MODULES[1];
 }
@@ -173,10 +188,44 @@ export function getFacadeById(id) {
   return FACADES.find((f) => f.id === id) || FACADES[0];
 }
 
+export function clampDimensions(widthMm, depthMm, fallbackMod) {
+  const { minWidthMm, maxWidthMm, minDepthMm, maxDepthMm, stepMm } = DIMENSION_LIMITS;
+  const rawW = Number(widthMm);
+  const rawD = Number(depthMm);
+  const baseW = Number.isFinite(rawW) && rawW > 0 ? rawW : fallbackMod.widthMm;
+  const baseD = Number.isFinite(rawD) && rawD > 0 ? rawD : fallbackMod.depthMm;
+
+  const snap = (val, min, max) => {
+    const snapped = Math.round(val / stepMm) * stepMm;
+    return Math.max(min, Math.min(max, snapped));
+  };
+
+  return {
+    widthMm: snap(baseW, minWidthMm, maxWidthMm),
+    depthMm: snap(baseD, minDepthMm, maxDepthMm),
+  };
+}
+
+export function computeHouseArea(widthMm, depthMm, layout) {
+  const rectArea = (widthMm / 1000) * (depthMm / 1000);
+  return layout === 'lshape' ? Math.round(rectArea * 0.89) : Math.round(rectArea);
+}
+
 export function calculateEstimate(state) {
   const mod = getModuleById(state.moduleId);
   const facade = getFacadeById(state.facadeId);
   const selectedOptions = OPTIONS.filter((opt) => state.options.includes(opt.id));
+
+  const { widthMm, depthMm } = clampDimensions(state.widthMm, state.depthMm, mod);
+  const houseArea = computeHouseArea(widthMm, depthMm, mod.layout);
+  const isCustomSize = widthMm !== mod.widthMm || depthMm !== mod.depthMm;
+
+  const areaDelta = houseArea - mod.area;
+  const modulePrice = Math.max(
+    1200000,
+    Math.round(mod.basePrice + areaDelta * DIMENSION_LIMITS.pricePerM2)
+  );
+  const sizeDaysDelta = Math.max(-4, Math.round(areaDelta / 8));
 
   const optionsTotal = selectedOptions.reduce((sum, opt) => sum + opt.price, 0);
   const optionsDays = selectedOptions.reduce((sum, opt) => sum + opt.daysDelta, 0);
@@ -184,8 +233,8 @@ export function calculateEstimate(state) {
   const km = Math.max(DELIVERY_CONFIG.minKm, Math.min(DELIVERY_CONFIG.maxKm, Number(state.distanceKm) || 0));
   const deliveryCost = km === 0 ? 0 : DELIVERY_CONFIG.baseMountCost + km * DELIVERY_CONFIG.costPerKm;
 
-  const total = mod.basePrice + facade.price + optionsTotal + deliveryCost;
-  const totalDays = mod.baseDays + facade.daysDelta + optionsDays + (km > 250 ? 2 : 0);
+  const total = modulePrice + facade.price + optionsTotal + deliveryCost;
+  const totalDays = Math.max(24, mod.baseDays + sizeDaysDelta + facade.daysDelta + optionsDays + (km > 250 ? 2 : 0));
 
   // Representative 15-year mortgage estimate at ~12% APR with 20% down payment
   const principal = total * 0.8;
@@ -197,20 +246,23 @@ export function calculateEstimate(state) {
   );
 
   const energyClass = state.options.includes('solar') ? 'A++' : 'A+';
-  const totalArea = mod.area + (state.options.includes('terrace') ? 18 : 0);
+  const totalArea = houseArea + (state.options.includes('terrace') ? 18 : 0);
+  const dimensionsLabel = `${formatMm(widthMm)} × ${formatMm(depthMm)} мм`;
 
   const stages = [
     {
       num: '01',
       title: 'Проектирование и смета',
-      days: 4,
-      desc: 'Привязка к участку, согласование планировки, фиксация итоговой цены в договоре.',
+      days: isCustomSize ? 5 : 4,
+      desc: isCustomSize
+        ? `Индивидуальная привязка габаритов ${dimensionsLabel} к участку и фиксация сметы.`
+        : 'Привязка к участку, согласование планировки, фиксация итоговой цены в договоре.',
     },
     {
       num: '02',
       title: 'Сборка на заводе',
-      days: Math.max(20, totalDays - 9),
-      desc: `Каркас, утепление, отделка «${facade.name}» и монтаж выбранных инженерных систем.`,
+      days: Math.max(18, totalDays - (isCustomSize ? 10 : 9)),
+      desc: `Каркас ${houseArea} м², утепление, отделка «${facade.name}» и монтаж инженерных систем.`,
     },
     {
       num: '03',
@@ -221,13 +273,18 @@ export function calculateEstimate(state) {
     {
       num: '04',
       title: 'Монтаж и запуск',
-      days: mod.area >= 72 ? 4 : 2,
+      days: houseArea >= 72 ? 4 : 2,
       desc: 'Установка на фундамент, стыковка коммуникаций, проверка систем и передача ключей.',
     },
   ];
 
   const breakdown = [
-    { label: `Модули: ${mod.title} (${mod.short})`, value: mod.basePrice },
+    {
+      label: isCustomSize
+        ? `Модули: ${mod.short} · ${houseArea} м² (${formatMeters(widthMm)}×${formatMeters(depthMm)} м)`
+        : `Модули: ${mod.title} (${mod.short})`,
+      value: modulePrice,
+    },
     { label: `Фасад: ${facade.name}`, value: facade.price },
     {
       label: selectedOptions.length ? `Опции (${selectedOptions.length} шт.)` : 'Дополнительные опции',
@@ -242,7 +299,15 @@ export function calculateEstimate(state) {
   const payload = {
     project: 'MODUL.HOUSE',
     code: mod.code,
-    module: { id: mod.id, title: mod.title, area_m2: mod.area, total_area_m2: totalArea },
+    module: {
+      id: mod.id,
+      title: mod.title,
+      width_mm: widthMm,
+      depth_mm: depthMm,
+      is_custom_size: isCustomSize,
+      area_m2: houseArea,
+      total_area_m2: totalArea,
+    },
     facade: { id: facade.id, name: facade.name },
     options: selectedOptions.map((o) => ({ id: o.id, title: o.title, price_rub: o.price })),
     delivery_km: km,
@@ -252,7 +317,7 @@ export function calculateEstimate(state) {
   };
 
   const telegramMessage = [
-    `🏠 Новая заявка — ${mod.code} (${mod.title})`,
+    `🏠 Новая заявка — ${mod.code} (${houseArea} м², ${dimensionsLabel})`,
     `• Фасад: ${facade.name}`,
     `• Опции: ${selectedOptions.length ? selectedOptions.map((o) => o.title).join(', ') : 'базовая комплектация'}`,
     `• Доставка: ${km === 0 ? 'самовывоз' : `${km} км`}`,
@@ -264,6 +329,11 @@ export function calculateEstimate(state) {
     mod,
     facade,
     selectedOptions,
+    widthMm,
+    depthMm,
+    houseArea,
+    isCustomSize,
+    modulePrice,
     optionsTotal,
     deliveryCost,
     total,
@@ -271,7 +341,7 @@ export function calculateEstimate(state) {
     totalDays,
     energyClass,
     totalArea,
-    dimensionsLabel: `${formatMm(mod.widthMm)} × ${formatMm(mod.depthMm)} мм`,
+    dimensionsLabel,
     breakdown,
     stages,
     payload,
