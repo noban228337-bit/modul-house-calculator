@@ -2,357 +2,246 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>МОДУЛЬ // ДОМ — Интерактивный конструктор и калькулятор модульных домов</title>
-  <meta name="description" content="Интерактивный 2D-конструктор модульных домов с живым SVG-чертежом, сменой времени суток, мгновенным расчётом сметы и экспортом в PDF." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>МОДУЛЬ // ДОМ — модульные дома: конфигуратор и расчёт стоимости</title>
+  <meta name="description" content="Модульные дома от 24 до 96 м²: соберите комплектацию, посмотрите фасад и планировку, получите смету и сроки." />
+  <meta name="theme-color" content="#f4f1ea" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="МОДУЛЬ // ДОМ — модульные дома заводской сборки" />
+  <meta property="og:description" content="Фасад, планировка и смета вашего дома пересчитываются, пока вы выбираете." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23171717'/%3E%3Cpath d='M5 11h14v8H5zM4 7h16v3H4z' fill='%23f4f1ea'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- Header -->
   <header class="site-header no-print">
     <div class="container header-inner">
-      <a href="#top" class="brand" aria-label="МОДУЛЬ // ДОМ">
+      <a class="skip-link" href="#main">Перейти к содержимому</a>
+      <a href="#main" class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">МОДУЛЬ <span class="brand-sep">//</span> ДОМ</span>
+        <span>МОДУЛЬ <span class="brand-sep" aria-hidden="true">//</span> ДОМ</span>
       </a>
-      <nav class="main-nav" aria-label="Навигация">
+      <nav class="main-nav" id="main-nav" aria-label="Разделы">
         <a href="#configurator">Конфигуратор</a>
         <a href="#stages">Этапы</a>
         <a href="#order">Заявка</a>
       </nav>
-      <a href="#configurator" class="btn btn-sm btn-primary">Рассчитать смету</a>
+      <div class="header-actions">
+        <a href="#configurator" class="btn btn-primary header-cta">Рассчитать смету</a>
+        <button type="button" class="btn btn-secondary menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">Меню</button>
+      </div>
     </div>
   </header>
 
-  <main id="top">
-    <!-- Hero -->
-    <section class="hero no-print">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="eyebrow">
-            <span class="eyebrow-dot"></span>
-            АРХИТЕКТУРНОЕ БЮРО И ПРОИЗВОДСТВО · 2026
-          </div>
-          <h1>Модульные дома заводской сборки за&nbsp;35&nbsp;дней</h1>
-          <p class="hero-lead">
-            Соберите свою комплектацию в&nbsp;реальном времени: меняйте площадь, отделку фасада
-            и&nbsp;инженерные опции — чертёж, фасад и&nbsp;точная смета пересчитываются мгновенно.
-          </p>
+  <main id="main" tabindex="-1">
+    <section class="hero no-print" aria-labelledby="hero-title">
+      <div class="container hero-head">
+        <h1 id="hero-title">Модульные дома заводской сборки</h1>
+        <div class="hero-side">
+          <p class="hero-lead">От 24 до 96&nbsp;м², производство от&nbsp;28&nbsp;дней. Выберите комплектацию, и&nbsp;смета пересчитается сразу.</p>
           <div class="hero-actions">
-            <a href="#configurator" class="btn btn-primary btn-lg">Открыть конфигуратор</a>
-            <a href="#stages" class="btn btn-ghost btn-lg">Как устроено производство</a>
-          </div>
-        </div>
-
-        <div class="hero-metrics" aria-label="Ключевые показатели">
-          <div class="metric-card">
-            <span class="metric-label">ПЛОЩАДЬ</span>
-            <strong class="metric-value mono">24 – 96 м²</strong>
-            <span class="metric-sub">От студии до Г-образного дома</span>
-          </div>
-          <div class="metric-card">
-            <span class="metric-label">ЭНЕРГОКЛАСС</span>
-            <strong class="metric-value mono">A+ / −35 °C</strong>
-            <span class="metric-sub">Круглогодичное проживание</span>
-          </div>
-          <div class="metric-card">
-            <span class="metric-label">СМЕТА</span>
-            <strong class="metric-value mono">100% ФИКС</strong>
-            <span class="metric-sub">Детализация и PDF в один клик</span>
-          </div>
-          <div class="metric-card">
-            <span class="metric-label">МОНТАЖ</span>
-            <strong class="metric-value mono">2 – 4 дня</strong>
-            <span class="metric-sub">Чистая сборка без строймусора</span>
+            <a href="#configurator" class="btn btn-primary">Рассчитать смету</a>
+            <a href="#stages" class="btn btn-secondary">Посмотреть этапы</a>
           </div>
         </div>
       </div>
-    </section>
-
-    <!-- Print-only Commercial Header -->
-    <section class="print-header print-only" aria-hidden="true">
-      <div class="print-header-row">
-        <div>
-          <div class="print-brand">МОДУЛЬ // ДОМ</div>
-          <div class="print-sub">Предварительная коммерческая смета и архитектурная схема</div>
-        </div>
-        <div class="print-meta mono" id="print-date"></div>
+      <div class="container">
+        <div class="hero-art" id="hero-art"></div>
+        <ul class="hero-facts">
+          <li>Энергокласс A+</li>
+          <li>Для проживания при −35&nbsp;°C</li>
+          <li>Монтаж за 2–4&nbsp;дня</li>
+          <li>Цена фиксируется в договоре</li>
+        </ul>
       </div>
     </section>
 
-    <!-- Interactive Configurator -->
-    <section id="configurator" class="configurator-section">
+    <!-- Шапка только для печати -->
+    <div class="print-header print-only">
+      <div>
+        <div class="print-brand">МОДУЛЬ // ДОМ</div>
+        <div class="print-sub">Предварительная смета и схема дома</div>
+      </div>
+      <div class="print-meta" id="print-date"></div>
+    </div>
+
+    <section id="configurator" class="section configurator-section" aria-labelledby="configurator-title">
       <div class="container">
         <div class="section-head no-print">
-          <div>
-            <span class="section-index mono">01 / КОНФИГУРАТОР</span>
-            <h2>Живой чертёж и расчёт стоимости</h2>
-          </div>
-          <p class="section-note">
-            Каждое изменение обновляет SVG-схему, сроки производства и URL-ссылку — конфигурацию можно сохранить или отправить заказчику.
-          </p>
+          <h2 id="configurator-title">Соберите дом и узнайте цену</h2>
+          <p>Чертёж, смета и сроки меняются вместе с выбором. Комплектацию можно сохранить ссылкой.</p>
         </div>
 
         <div class="configurator-grid">
-          <!-- Left: Visual Stage -->
           <div class="visual-column">
             <div class="stage-card">
               <div class="stage-toolbar no-print">
-                <div class="segmented" role="tablist" aria-label="Режим просмотра">
-                  <button type="button" class="seg-btn is-active" data-view="facade" role="tab" aria-selected="true">
-                    Фасад (разрез)
-                  </button>
-                  <button type="button" class="seg-btn" data-view="floorplan" role="tab" aria-selected="false">
-                    Планировка (2D-чертёж)
-                  </button>
+                <div class="segmented" role="group" aria-label="Вид чертежа">
+                  <button type="button" class="seg-btn" data-view="facade" aria-pressed="true">Фасад</button>
+                  <button type="button" class="seg-btn" data-view="floorplan" aria-pressed="false">Планировка</button>
                 </div>
-
-                <div class="time-toggle" id="time-toggle-wrap" role="group" aria-label="Освещение фасада">
-                  <button type="button" class="time-btn is-active" data-time="day" aria-pressed="true">День</button>
-                  <button type="button" class="time-btn" data-time="night" aria-pressed="false">Вечер</button>
+                <div class="segmented" id="time-toggle-wrap" role="group" aria-label="Освещение фасада">
+                  <button type="button" class="seg-btn" data-time="day" aria-pressed="true">День</button>
+                  <button type="button" class="seg-btn" data-time="night" aria-pressed="false">Вечер</button>
                 </div>
               </div>
 
-              <div class="blueprint-stage" id="blueprint-stage" aria-live="polite">
-                <!-- Dynamic SVG injected by js/blueprint.js -->
-              </div>
+              <div class="blueprint-stage" id="blueprint-stage"></div>
 
-              <div class="spec-strip">
+              <dl class="spec-strip">
                 <div class="spec-item">
-                  <span class="spec-k">ПЛОЩАДЬ</span>
-                  <strong class="spec-v mono" id="spec-area">48 м²</strong>
+                  <dt id="spec-area-label">Площадь</dt>
+                  <dd id="spec-area">—</dd>
                 </div>
                 <div class="spec-item">
-                  <span class="spec-k">ГАБАРИТЫ</span>
-                  <strong class="spec-v mono" id="spec-dims">8 000 × 6 000 мм</strong>
+                  <dt>Габариты</dt>
+                  <dd id="spec-dims">—</dd>
                 </div>
                 <div class="spec-item">
-                  <span class="spec-k">ПРОИЗВОДСТВО</span>
-                  <strong class="spec-v mono" id="spec-days">42 дня</strong>
+                  <dt>Производство</dt>
+                  <dd id="spec-days">—</dd>
                 </div>
                 <div class="spec-item">
-                  <span class="spec-k">ЭНЕРГОКЛАСС</span>
-                  <strong class="spec-v mono" id="spec-energy">A+</strong>
+                  <dt>Энергокласс</dt>
+                  <dd id="spec-energy">—</dd>
                 </div>
-              </div>
+              </dl>
             </div>
 
-            <!-- Sticky / Bottom Estimate Summary Card -->
-            <div class="estimate-card" id="estimate-card">
-              <div class="estimate-top">
-                <div>
-                  <span class="estimate-label">ИТОГОВАЯ СТОИМОСТЬ КОМПЛЕКТАЦИИ</span>
-                  <div class="estimate-total mono" id="total-price">0 ₽</div>
-                  <div class="estimate-monthly" id="monthly-price">Ипотека / рассрочка от 0 ₽/мес</div>
-                </div>
-                <div class="estimate-badge mono" id="estimate-code">MOD-M48</div>
+            <div class="price-bar no-print">
+              <div>
+                <span class="price-bar-label">Итого</span>
+                <strong class="price-bar-total" id="bar-price">—</strong>
               </div>
-
-              <dl class="breakdown-list" id="breakdown-list">
-                <!-- Populated dynamically -->
-              </dl>
-
-              <div class="estimate-actions no-print">
-                <button type="button" class="btn btn-primary" id="btn-goto-order">Оформить заявку</button>
-                <button type="button" class="btn btn-outline" id="btn-share">Скопировать ссылку</button>
-                <button type="button" class="btn btn-outline" id="btn-print">Смета в PDF</button>
-              </div>
+              <button type="button" class="btn btn-primary" id="btn-goto-order">Оформить заявку</button>
             </div>
           </div>
 
-          <!-- Right: Controls -->
-          <div class="controls-column no-print">
-            <!-- 1. Module Preset -->
-            <div class="control-block">
-              <div class="control-head">
-                <span class="control-step mono">01</span>
-                <h3>Конфигурация модулей</h3>
-              </div>
-              <div class="module-grid" id="module-options" role="radiogroup" aria-label="Конфигурация модулей">
-                <!-- Populated by js/app.js -->
-              </div>
+          <div class="controls-column">
+            <fieldset class="control-block no-print">
+              <legend>Размер дома</legend>
+              <div class="choice-grid" id="module-options"></div>
 
-              <div class="dims-sliders">
+              <div class="dims">
                 <div class="dims-head">
-                  <span class="dims-title">Точная настройка габаритов</span>
-                  <button type="button" class="dims-reset mono" id="btn-reset-dims" hidden>Сбросить к пресету</button>
+                  <span class="dims-title" id="dims-title">Свои габариты</span>
+                  <button type="button" class="text-btn" id="btn-reset-dims" hidden>Вернуть стандартные</button>
                 </div>
-                <div class="dims-grid">
-                  <div class="dim-control">
-                    <div class="dim-label-row">
-                      <label for="width-slider">Ширина фасада</label>
-                      <span class="dim-readout mono" id="width-value">8.0 м</span>
-                    </div>
-                    <input
-                      type="range"
-                      id="width-slider"
-                      min="5000"
-                      max="15000"
-                      step="500"
-                      value="8000"
-                      aria-label="Ширина дома в миллиметрах"
-                    />
-                    <div class="slider-marks mono">
-                      <span>5.0 м</span>
-                      <span>10.0 м</span>
-                      <span>15.0 м</span>
-                    </div>
+                <div class="dim-control">
+                  <div class="range-head">
+                    <label for="width-slider">Ширина фасада</label>
+                    <output class="range-value" id="width-value" for="width-slider">8,0 м</output>
                   </div>
-
-                  <div class="dim-control">
-                    <div class="dim-label-row">
-                      <label for="depth-slider">Глубина дома</label>
-                      <span class="dim-readout mono" id="depth-value">6.0 м</span>
-                    </div>
-                    <input
-                      type="range"
-                      id="depth-slider"
-                      min="4000"
-                      max="10000"
-                      step="500"
-                      value="6000"
-                      aria-label="Глубина дома в миллиметрах"
-                    />
-                    <div class="slider-marks mono">
-                      <span>4.0 м</span>
-                      <span>7.0 м</span>
-                      <span>10.0 м</span>
-                    </div>
+                  <input type="range" id="width-slider" min="5000" max="15000" step="500" value="8000" />
+                  <div class="slider-marks" aria-hidden="true"><span>5 м</span><span>10 м</span><span>15 м</span></div>
+                </div>
+                <div class="dim-control">
+                  <div class="range-head">
+                    <label for="depth-slider">Глубина дома</label>
+                    <output class="range-value" id="depth-value" for="depth-slider">6,0 м</output>
                   </div>
+                  <input type="range" id="depth-slider" min="4000" max="10000" step="500" value="6000" />
+                  <div class="slider-marks" aria-hidden="true"><span>4 м</span><span>7 м</span><span>10 м</span></div>
                 </div>
               </div>
+            </fieldset>
+
+            <fieldset class="control-block no-print">
+              <legend>Отделка фасада</legend>
+              <div class="choice-grid" id="facade-options"></div>
+            </fieldset>
+
+            <fieldset class="control-block no-print">
+              <legend>Дополнительные опции</legend>
+              <div class="options-list" id="addon-options"></div>
+            </fieldset>
+
+            <div class="control-block no-print">
+              <div class="range-head">
+                <label class="block-title" for="distance-slider">Доставка от завода</label>
+                <output class="range-value" id="distance-value" for="distance-slider">60 км</output>
+              </div>
+              <input type="range" id="distance-slider" min="0" max="500" step="10" value="60" />
+              <div class="slider-marks" aria-hidden="true"><span>Самовывоз</span><span>250 км</span><span>500 км</span></div>
             </div>
 
-            <!-- 2. Facade Material -->
-            <div class="control-block">
-              <div class="control-head">
-                <span class="control-step mono">02</span>
-                <h3>Отделка фасада</h3>
+            <div class="control-block estimate-card" id="estimate-card">
+              <div class="estimate-top">
+                <h3 class="block-title">Смета</h3>
+                <span class="estimate-code" id="estimate-code">MOD-M48</span>
               </div>
-              <div class="facade-grid" id="facade-options" role="radiogroup" aria-label="Отделка фасада">
-                <!-- Populated by js/app.js -->
-              </div>
-            </div>
-
-            <!-- 3. Engineering & Architectural Options -->
-            <div class="control-block">
-              <div class="control-head">
-                <span class="control-step mono">03</span>
-                <h3>Архитектурные и инженерные опции</h3>
-              </div>
-              <div class="options-list" id="addon-options">
-                <!-- Populated by js/app.js -->
-              </div>
-            </div>
-
-            <!-- 4. Delivery Distance -->
-            <div class="control-block">
-              <div class="control-head control-head-between">
-                <div class="control-head-left">
-                  <span class="control-step mono">04</span>
-                  <h3>Доставка от завода и монтаж</h3>
-                </div>
-                <span class="distance-readout mono" id="distance-value">60 км</span>
-              </div>
-              <div class="slider-wrap">
-                <input
-                  type="range"
-                  id="distance-slider"
-                  min="0"
-                  max="500"
-                  step="10"
-                  value="60"
-                  aria-label="Расстояние доставки в километрах"
-                />
-                <div class="slider-marks mono">
-                  <span>0 км (самовывоз)</span>
-                  <span>250 км</span>
-                  <span>500 км</span>
-                </div>
+              <div class="estimate-total" id="total-price">—</div>
+              <p class="estimate-monthly" id="monthly-price"></p>
+              <dl class="breakdown-list" id="breakdown-list"></dl>
+              <div class="estimate-actions no-print">
+                <button type="button" class="btn btn-secondary" id="btn-share">Скопировать ссылку</button>
+                <button type="button" class="btn btn-secondary" id="btn-print">Сохранить в PDF</button>
               </div>
             </div>
           </div>
         </div>
+        <p class="visually-hidden" id="estimate-status" role="status"></p>
       </div>
     </section>
 
-    <!-- Dynamic Production Timeline -->
-    <section id="stages" class="stages-section no-print">
+    <section id="stages" class="section stages-section no-print" aria-labelledby="stages-title">
       <div class="container">
         <div class="section-head">
-          <div>
-            <span class="section-index mono">02 / ПРОИЗВОДСТВО</span>
-            <h2>График реализации вашего дома</h2>
-          </div>
-          <p class="section-note">
-            Сроки автоматически пересчитываются с учётом числа модулей, выбранной отделки, опций и расстояния доставки.
-          </p>
+          <h2 id="stages-title">Сроки по этапам</h2>
+          <p>Пересчитываются под ваш размер, отделку, опции и расстояние доставки.</p>
         </div>
-
-        <div class="timeline-grid" id="timeline-grid">
-          <!-- Populated dynamically by js/app.js -->
-        </div>
+        <ol class="timeline" id="timeline-grid"></ol>
       </div>
     </section>
 
-    <!-- Lead Form & Integration Payload Preview -->
-    <section id="order" class="order-section no-print">
+    <section id="order" class="section order-section no-print" aria-labelledby="order-title">
       <div class="container order-grid">
         <div class="order-info">
-          <span class="section-index mono">03 / ЗАЯВКА И ИНТЕГРАЦИЯ</span>
-          <h2>Получите детальную смету и спецификацию</h2>
-          <p class="order-desc">
-            Форма автоматически прикрепляет вашу текущую конфигурацию к заявке. Для демонстрации интеграции с бэкендом можно раскрыть живой предпросмотр JSON-вебхука и сообщения для Telegram-бота.
-          </p>
+          <h2 id="order-title">Заявка на подробную смету</h2>
+          <p class="order-desc">Выбранная комплектация прикрепляется к заявке автоматически.</p>
 
-          <div class="selected-summary" id="form-summary-box">
-            <div class="summary-title mono">ВЫБРАННАЯ КОМПЛЕКТАЦИЯ</div>
+          <div class="selected-summary">
+            <h3>Ваша комплектация</h3>
             <p id="form-summary-text"></p>
           </div>
 
-          <details class="dev-drawer" id="dev-drawer">
-            <summary class="mono">Предпросмотр JSON / Telegram-уведомления (для разработчиков)</summary>
-            <div class="dev-tabs">
-              <div class="dev-block">
-                <div class="dev-label mono">TELEGRAM BOT PAYLOAD</div>
-                <pre class="code-box mono" id="preview-telegram"></pre>
-              </div>
-              <div class="dev-block">
-                <div class="dev-label mono">WEBHOOK JSON</div>
-                <pre class="code-box mono" id="preview-json"></pre>
-              </div>
+          <details class="dev-drawer">
+            <summary>Для разработчиков: JSON-вебхук и сообщение Telegram-бота</summary>
+            <div class="dev-body">
+              <h4>Сообщение Telegram-бота</h4>
+              <pre class="code-box" id="preview-telegram" tabindex="0" aria-label="Сообщение Telegram-бота"></pre>
+              <h4>JSON-вебхук</h4>
+              <pre class="code-box" id="preview-json" tabindex="0" aria-label="JSON-вебхук"></pre>
             </div>
           </details>
         </div>
 
         <form class="order-form" id="order-form" novalidate>
           <div class="field">
-            <label for="client-name">Ваше имя *</label>
-            <input type="text" id="client-name" name="name" placeholder="Алексей" autocomplete="name" required />
+            <label for="client-name">Ваше имя</label>
+            <input type="text" id="client-name" name="name" autocomplete="name" required aria-describedby="err-name" />
             <span class="field-error" id="err-name"></span>
           </div>
 
           <div class="field">
-            <label for="client-phone">Телефон для связи *</label>
-            <input type="tel" id="client-phone" name="phone" placeholder="+7 (999) 123-45-67" autocomplete="tel" required />
+            <label for="client-phone">Телефон</label>
+            <input type="tel" id="client-phone" name="phone" autocomplete="tel" required aria-describedby="hint-phone err-phone" />
+            <span class="field-hint" id="hint-phone">Российский номер, например +7 (999) 123-45-67</span>
             <span class="field-error" id="err-phone"></span>
           </div>
 
           <div class="field">
-            <label for="client-region">Регион участка / комментарий</label>
-            <textarea id="client-region" name="comment" rows="3" placeholder="Например: Калужская область, интересует монтаж в мае"></textarea>
+            <label for="client-region">Регион участка и комментарий <span class="optional">(по желанию)</span></label>
+            <textarea id="client-region" name="comment" rows="3" aria-describedby="hint-region"></textarea>
+            <span class="field-hint" id="hint-region">Например: Калужская область, монтаж в мае</span>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-lg btn-full">Отправить расчёт</button>
-          <p class="form-footnote">Демо-форма работает локально в браузере без отправки персональных данных на сторонние серверы.</p>
+          <button type="submit" class="btn btn-primary btn-full">Отправить заявку</button>
+          <p class="form-footnote">Это демо-форма: данные остаются в вашем браузере и никуда не отправляются.</p>
 
-          <div class="form-success" id="form-success" hidden>
-            <strong>Заявка сформирована!</strong>
-            <p id="form-success-details"></p>
-          </div>
+          <div class="form-success" id="form-success" role="status"></div>
         </form>
       </div>
     </section>
@@ -360,18 +249,17 @@
 
   <footer class="site-footer no-print">
     <div class="container footer-inner">
-      <div class="footer-brand">
-        <span class="mono">МОДУЛЬ // ДОМ</span>
-        <span>Интерактивный демо-лендинг и конфигуратор на чистом HTML / CSS / ES6 JS</span>
+      <div>
+        <span class="footer-name">МОДУЛЬ // ДОМ</span>
+        <span>Демо-лендинг и конфигуратор на HTML, CSS и JavaScript</span>
       </div>
-      <a class="footer-link mono" href="https://github.com/noban228337-bit/modul-house-calculator" target="_blank" rel="noopener">
-        GitHub Repository →
+      <a class="footer-link" href="https://github.com/noban228337-bit/modul-house-calculator" target="_blank" rel="noopener">
+        Код на GitHub <span class="visually-hidden">(откроется в новой вкладке)</span>
       </a>
     </div>
   </footer>
 
-  <!-- Toast notification -->
-  <div class="toast mono no-print" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="toast no-print" id="toast" role="status"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

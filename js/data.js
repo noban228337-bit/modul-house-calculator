@@ -169,7 +169,7 @@ export const DEFAULT_STATE = {
 };
 
 export function formatRub(amount) {
-  return `${Math.round(amount).toLocaleString('ru-RU')} ₽`;
+  return `${Math.round(amount).toLocaleString('ru-RU')}\u00a0₽`;
 }
 
 export function formatMm(value) {
@@ -177,7 +177,7 @@ export function formatMm(value) {
 }
 
 export function formatMeters(mm) {
-  return (mm / 1000).toFixed(1);
+  return (mm / 1000).toFixed(1).replace('.', ',');
 }
 
 export function getModuleById(id) {

@@ -16,11 +16,17 @@ const state = loadStateFromUrl();
 let displayedTotal = 0;
 let priceAnimFrame = null;
 let toastTimer = null;
+let statusTimer = null;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const narrowScreen = window.matchMedia('(max-width: 767px)');
 
 // DOM references
 const stageEl = document.getElementById('blueprint-stage');
 const timeToggleWrap = document.getElementById('time-toggle-wrap');
 const specAreaEl = document.getElementById('spec-area');
+const specAreaLabelEl = document.getElementById('spec-area-label');
+const barPriceEl = document.getElementById('bar-price');
+const statusEl = document.getElementById('estimate-status');
 const specDimsEl = document.getElementById('spec-dims');
 const specDaysEl = document.getElementById('spec-days');
 const specEnergyEl = document.getElementById('spec-energy');
@@ -49,7 +55,6 @@ const commentInput = document.getElementById('client-region');
 const errName = document.getElementById('err-name');
 const errPhone = document.getElementById('err-phone');
 const formSuccess = document.getElementById('form-success');
-const formSuccessDetails = document.getElementById('form-success-details');
 const toastEl = document.getElementById('toast');
 const printDateEl = document.getElementById('print-date');
 
@@ -104,12 +109,17 @@ function syncStateToUrl() {
   params.set('v', state.view);
   params.set('t', state.time);
   const newUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
-  window.history.replaceState(null, '', newUrl);
+  try {
+    window.history.replaceState(null, '', newUrl);
+  } catch {
+    // Safari ограничивает частоту вызовов при перетаскивании ползунка
+  }
 }
 
 function animateTotalPrice(targetValue) {
   if (priceAnimFrame) cancelAnimationFrame(priceAnimFrame);
-  const startValue = displayedTotal || targetValue;
+  barPriceEl.textContent = formatRub(targetValue);
+  const startValue = reducedMotion.matches ? targetValue : displayedTotal || targetValue;
   const diff = targetValue - startValue;
   if (diff === 0) {
     displayedTotal = targetValue;
@@ -139,53 +149,49 @@ function animateTotalPrice(targetValue) {
 
 function showToast(message) {
   toastEl.textContent = message;
-  toastEl.hidden = false;
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
-  }, 2600);
+    toastEl.textContent = '';
+  }, 4000);
 }
 
 function buildControls() {
   // 1. Modules
   moduleContainer.innerHTML = MODULES.map(
     (m) => `
-      <button type="button" class="module-btn" data-module="${m.id}" role="radio" aria-checked="false">
-        <div class="module-top">
-          <span class="module-code">${m.short}</span>
-          <span class="module-area">${m.area} м²</span>
-        </div>
+      <label class="choice module-choice">
+        <input type="radio" name="module" value="${m.id}" />
         <span class="module-title">${m.title}</span>
+        <span class="module-meta">${m.short}</span>
         <span class="module-price">от ${formatRub(m.basePrice)}</span>
-      </button>
+      </label>
     `
   ).join('');
 
   // 2. Facades
   facadeContainer.innerHTML = FACADES.map(
     (f) => `
-      <button type="button" class="facade-btn" data-facade="${f.id}" role="radio" aria-checked="false">
-        <span class="facade-swatch" style="background:${f.swatch}"></span>
+      <label class="choice facade-choice">
+        <input type="radio" name="facade" value="${f.id}" />
+        <span class="facade-swatch" style="background:${f.swatch}" aria-hidden="true"></span>
         <span class="facade-meta">
           <span class="facade-name">${f.name}</span>
           <span class="facade-price">${f.price === 0 ? 'В базе' : `+${formatRub(f.price)}`}</span>
         </span>
-      </button>
+      </label>
     `
   ).join('');
 
   // 3. Add-ons
   addonContainer.innerHTML = OPTIONS.map(
     (opt) => `
-      <label class="addon-row" data-addon-row="${opt.id}">
+      <label class="addon-row">
+        <input type="checkbox" data-addon="${opt.id}" />
         <span class="addon-info">
           <span class="addon-title">${opt.title}</span>
           <span class="addon-sub">${opt.sub}</span>
         </span>
-        <span class="addon-right">
-          <span class="addon-price">+${formatRub(opt.price)}</span>
-          <input type="checkbox" data-addon="${opt.id}" />
-        </span>
+        <span class="addon-price">+${formatRub(opt.price)}</span>
       </label>
     `
   ).join('');
@@ -195,39 +201,37 @@ function updateUI() {
   const est = calculateEstimate(state);
 
   // Render SVG
-  stageEl.innerHTML = state.view === 'facade' ? renderFacadeSVG(state) : renderFloorplanSVG(state);
+  const render = state.view === 'facade' ? renderFacadeSVG : renderFloorplanSVG;
+  stageEl.innerHTML = render(state, { compact: narrowScreen.matches });
 
   // Toolbar active states
   document.querySelectorAll('[data-view]').forEach((btn) => {
     const active = btn.dataset.view === state.view;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', String(active));
+    btn.setAttribute('aria-pressed', String(active));
   });
 
-  timeToggleWrap.classList.toggle('is-hidden', state.view !== 'facade');
+  timeToggleWrap.hidden = state.view !== 'facade';
   document.querySelectorAll('[data-time]').forEach((btn) => {
     const active = btn.dataset.time === state.time;
-    btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
 
   // Spec strip
+  specAreaLabelEl.textContent = state.options.includes('terrace') ? 'С террасой' : 'Площадь';
   specAreaEl.textContent = `${est.totalArea} м²`;
   specDimsEl.textContent = est.dimensionsLabel;
   specDaysEl.textContent = `${est.totalDays} дн.`;
   specEnergyEl.textContent = est.energyClass;
 
   // Controls active states
-  moduleContainer.querySelectorAll('[data-module]').forEach((btn) => {
-    const active = btn.dataset.module === state.moduleId;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-checked', String(active));
-  });
-
-  facadeContainer.querySelectorAll('[data-facade]').forEach((btn) => {
-    const active = btn.dataset.facade === state.facadeId;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-checked', String(active));
+  [
+    [moduleContainer, state.moduleId],
+    [facadeContainer, state.facadeId],
+  ].forEach(([container, selected]) => {
+    container.querySelectorAll('input').forEach((input) => {
+      input.checked = input.value === selected;
+      input.closest('.choice').classList.toggle('is-active', input.checked);
+    });
   });
 
   addonContainer.querySelectorAll('[data-addon]').forEach((input) => {
@@ -238,17 +242,26 @@ function updateUI() {
 
   distanceSlider.value = String(state.distanceKm);
   distanceValueEl.textContent = state.distanceKm === 0 ? 'Самовывоз' : `${state.distanceKm} км`;
+  distanceSlider.setAttribute('aria-valuetext', distanceValueEl.textContent);
 
   widthSlider.value = String(est.widthMm);
   widthValueEl.textContent = `${formatMeters(est.widthMm)} м`;
+  widthSlider.setAttribute('aria-valuetext', widthValueEl.textContent);
   depthSlider.value = String(est.depthMm);
   depthValueEl.textContent = `${formatMeters(est.depthMm)} м`;
+  depthSlider.setAttribute('aria-valuetext', depthValueEl.textContent);
   resetDimsBtn.hidden = !est.isCustomSize;
 
   // Estimate card
   animateTotalPrice(est.total);
-  monthlyPriceEl.textContent = `Ипотека / рассрочка от ${formatRub(est.monthlyPayment)}/мес`;
+  monthlyPriceEl.textContent = `Ипотека от ${formatRub(est.monthlyPayment)} в месяц: взнос 20 %, 15 лет, 12 % годовых`;
   estimateCodeEl.textContent = est.mod.code;
+
+  // Скринридеру: одна фраза после паузы, а не каждый шаг ползунка
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
+    statusEl.textContent = `Итого ${formatRub(est.total)}, производство в днях: ${est.totalDays}`;
+  }, 700);
 
   breakdownListEl.innerHTML = est.breakdown
     .map(
@@ -265,14 +278,11 @@ function updateUI() {
   timelineGrid.innerHTML = est.stages
     .map(
       (st) => `
-        <article class="stage-tile">
-          <div class="stage-tile-top">
-            <span class="stage-num mono">ЭТАП ${st.num}</span>
-            <span class="stage-days mono">${st.days} дн.</span>
-          </div>
+        <li class="stage-tile">
+          <span class="stage-days">${st.days} дн.</span>
           <h3>${st.title}</h3>
           <p>${st.desc}</p>
-        </article>
+        </li>
       `
     )
     .join('');
@@ -302,8 +312,7 @@ function formatRussianPhone(raw) {
   if (!digits) return '';
   let result = '+7';
   if (digits.length > 1) result += ` (${digits.slice(1, 4)}`;
-  if (digits.length >= 4) result += ')';
-  if (digits.length > 4) result += ` ${digits.slice(4, 7)}`;
+  if (digits.length > 4) result += `) ${digits.slice(4, 7)}`;
   if (digits.length > 7) result += `-${digits.slice(7, 9)}`;
   if (digits.length > 9) result += `-${digits.slice(9, 11)}`;
   return result;
@@ -327,10 +336,10 @@ function bindEvents() {
   });
 
   // Modules (clicking a preset resets dimensions to preset defaults)
+  // click, а не change: повторный клик по выбранному размеру сбрасывает габариты
   moduleContainer.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-module]');
-    if (!btn) return;
-    state.moduleId = btn.dataset.module;
+    if (!e.target.matches('input')) return;
+    state.moduleId = e.target.value;
     const mod = getModuleById(state.moduleId);
     state.widthMm = mod.widthMm;
     state.depthMm = mod.depthMm;
@@ -353,13 +362,12 @@ function bindEvents() {
     state.widthMm = mod.widthMm;
     state.depthMm = mod.depthMm;
     updateUI();
+    widthSlider.focus(); // кнопка скрылась, фокус не теряем
   });
 
   // Facades
-  facadeContainer.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-facade]');
-    if (!btn) return;
-    state.facadeId = btn.dataset.facade;
+  facadeContainer.addEventListener('change', (e) => {
+    state.facadeId = e.target.value;
     updateUI();
   });
 
@@ -384,8 +392,9 @@ function bindEvents() {
 
   // Estimate action buttons
   document.getElementById('btn-goto-order').addEventListener('click', () => {
-    document.getElementById('order').scrollIntoView({ behavior: 'smooth' });
-    setTimeout(() => nameInput.focus(), 400);
+    document.getElementById('order').scrollIntoView();
+    // фокус на поле после прокрутки; preventScroll, чтобы не дёргать страницу
+    setTimeout(() => nameInput.focus({ preventScroll: true }), reducedMotion.matches ? 0 : 600);
   });
 
   document.getElementById('btn-share').addEventListener('click', async () => {
@@ -402,39 +411,52 @@ function bindEvents() {
     window.print();
   });
 
-  // Phone mask
-  phoneInput.addEventListener('input', () => {
-    phoneInput.value = formatRussianPhone(phoneInput.value);
-    errPhone.textContent = '';
+  // Mobile menu
+  const menuToggle = document.getElementById('menu-toggle');
+  const mainNav = document.getElementById('main-nav');
+  const setMenu = (open) => {
+    mainNav.classList.toggle('is-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+  };
+  menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
+  mainNav.addEventListener('click', (e) => {
+    if (e.target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || menuToggle.getAttribute('aria-expanded') !== 'true') return;
+    setMenu(false);
+    menuToggle.focus();
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.site-header')) setMenu(false);
   });
 
-  nameInput.addEventListener('input', () => {
-    errName.textContent = '';
+  // Phone mask: форматируем, только когда курсор в конце, иначе он прыгает
+  phoneInput.addEventListener('input', () => {
+    if (phoneInput.selectionStart === phoneInput.value.length) {
+      phoneInput.value = formatRussianPhone(phoneInput.value);
+    }
+    setError(phoneInput, errPhone, '');
   });
+
+  nameInput.addEventListener('input', () => setError(nameInput, errName, ''));
 
   // Form submit validation
   orderForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    let valid = true;
 
     const nameVal = nameInput.value.trim();
     const phoneDigits = phoneInput.value.replace(/\D/g, '');
 
-    if (nameVal.length < 2) {
-      errName.textContent = 'Введите имя (минимум 2 символа)';
-      valid = false;
-    } else {
-      errName.textContent = '';
-    }
+    setError(nameInput, errName, nameVal.length < 2 ? 'Введите имя, минимум 2 буквы' : '');
+    setError(phoneInput, errPhone, phoneDigits.length !== 11 ? 'Введите телефон: 11 цифр, начиная с +7 или 8' : '');
 
-    if (phoneDigits.length < 11) {
-      errPhone.textContent = 'Введите корректный номер телефона РФ';
-      valid = false;
-    } else {
-      errPhone.textContent = '';
+    const firstInvalid = orderForm.querySelector('[aria-invalid="true"]');
+    if (firstInvalid) {
+      formSuccess.textContent = '';
+      firstInvalid.focus();
+      return;
     }
-
-    if (!valid) return;
 
     const est = calculateEstimate(state);
     const enrichedPayload = {
@@ -448,13 +470,22 @@ function bindEvents() {
     };
     previewJson.textContent = JSON.stringify(enrichedPayload, null, 2);
 
-    formSuccessDetails.textContent = `${nameVal}, смета ${est.mod.code} на сумму ${formatRub(est.total)} сформирована. JSON-пакет заявки обновлён в блоке предпросмотра слева.`;
-    formSuccess.hidden = false;
-    showToast('Демо-заявка успешно сформирована');
+    formSuccess.textContent = `${nameVal}, демо-заявка собрана: ${est.mod.code}, ${formatRub(est.total)}. Никуда не отправлена; пакет данных можно посмотреть в блоке для разработчиков.`;
   });
+}
+
+function setError(input, errorEl, message) {
+  errorEl.textContent = message;
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
 }
 
 // Init
 buildControls();
 bindEvents();
+narrowScreen.addEventListener('change', updateUI);
+document.getElementById('hero-art').innerHTML = renderFacadeSVG(
+  { moduleId: 'l72', widthMm: 12000, depthMm: 6000, facadeId: 'cedar', options: ['glazing', 'terrace'], time: 'night' },
+  { hero: true }
+);
 updateUI();

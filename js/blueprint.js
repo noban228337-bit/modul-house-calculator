@@ -14,7 +14,9 @@ import {
  * - options (glazing, terrace, sauna, solar, smarthome)
  * - time of day ('day' | 'night')
  */
-export function renderFacadeSVG(state) {
+export function renderFacadeSVG(state, { hero = false, compact = false } = {}) {
+  // Свои id градиентов: на странице два SVG одновременно
+  const uid = hero ? 'hero' : 'cfg';
   const mod = getModuleById(state.moduleId);
   const facade = getFacadeById(state.facadeId);
   const { widthMm, depthMm } = clampDimensions(state.widthMm, state.depthMm, mod);
@@ -32,7 +34,7 @@ export function renderFacadeSVG(state) {
   const groundColor = isNight ? '#1b222c' : '#e1dbd0';
   const lineColor = isNight ? '#7c8ca3' : '#5c5a54';
   const textColor = isNight ? '#cbd5e1' : '#3d3b36';
-  const glassFill = isNight ? 'url(#warmGlow)' : 'url(#dayGlass)';
+  const glassFill = isNight ? `url(#${uid}-glow)` : `url(#${uid}-glass)`;
   const glassStroke = isNight ? '#0f172a' : facade.trimColor;
 
   // Continuously map widthMm (5000..15000) to SVG houseW (220..560)
@@ -177,8 +179,10 @@ export function renderFacadeSVG(state) {
       <circle cx="695" cy="78" r="13" fill="#d97706" fill-opacity="0.28" />
     `;
 
-  const smartBadge = hasSmart
-    ? `<text x="768" y="476" text-anchor="end" fill="${lineColor}" font-family="'JetBrains Mono', monospace" font-size="11">SMART CLIMATE: ON</text>`
+  const pine = (x, h) =>
+    `<path d="M ${x} ${groundY - h} L ${x + h * 0.24} ${groundY - h * 0.45} L ${x + h * 0.14} ${groundY - h * 0.45} L ${x + h * 0.32} ${groundY - 8} L ${x - h * 0.32} ${groundY - 8} L ${x - h * 0.14} ${groundY - h * 0.45} L ${x - h * 0.24} ${groundY - h * 0.45} Z" fill="#0c121d" />`;
+  const pines = hero
+    ? [pine(40, 150), pine(96, 196), pine(138, 124), pine(668, 150), pine(710, 214), pine(766, 140)].join('')
     : '';
 
   const dimY = 424;
@@ -186,18 +190,18 @@ export function renderFacadeSVG(state) {
   const heightDimX = Math.min(736, houseX + houseW + 26);
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Фасад дома ${mod.title} ${formatMm(widthMm)}x${formatMm(depthMm)} мм">
+    <svg xmlns="http://www.w3.org/2000/svg" class="bp-facade" viewBox="${hero ? '0 130 800 270' : compact ? '80 105 640 365' : '0 0 800 500'}" preserveAspectRatio="xMidY${hero ? 'Max slice' : 'Mid meet'}" role="img" aria-label="${hero ? 'Вечерний фасад модульного дома с террасой и панорамными окнами' : `Фасад: ${mod.title}, ${formatMm(widthMm)} на ${formatMm(depthMm)} мм, отделка «${facade.name}»`}">
       <defs>
-        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${skyTop}" />
           <stop offset="100%" stop-color="${skyBottom}" />
         </linearGradient>
-        <linearGradient id="dayGlass" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="${uid}-glass" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#c9d8e4" />
           <stop offset="55%" stop-color="#9cb5c9" />
           <stop offset="100%" stop-color="#7c98ae" />
         </linearGradient>
-        <linearGradient id="warmGlow" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="${uid}-glow" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#fef08a" />
           <stop offset="60%" stop-color="#f59e0b" />
           <stop offset="100%" stop-color="#b45309" />
@@ -205,14 +209,12 @@ export function renderFacadeSVG(state) {
       </defs>
 
       <!-- Sky & Ground -->
-      <rect width="800" height="500" fill="url(#skyGrad)" />
+      <rect x="-800" y="-200" width="2400" height="700" fill="url(#${uid}-sky)" />
       ${skyAccent}
-      <rect x="0" y="${groundY}" width="800" height="${500 - groundY}" fill="${groundColor}" />
-      <line x1="0" y1="${groundY}" x2="800" y2="${groundY}" stroke="${lineColor}" stroke-width="1.2" />
+      <rect x="-800" y="${groundY}" width="2400" height="${500 - groundY}" fill="${groundColor}" />
+      <line x1="-800" y1="${groundY}" x2="1600" y2="${groundY}" stroke="${lineColor}" stroke-width="1.2" />
 
-      <!-- Architectural technical header -->
-      <text x="32" y="34" fill="${lineColor}" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">ФАСАД // ${mod.code} · ${houseArea} М² · ${facade.name.toUpperCase()}</text>
-      <text x="768" y="34" text-anchor="end" fill="${lineColor}" font-family="'JetBrains Mono', monospace" font-size="11">${isNight ? 'РЕЖИМ: ВЕЧЕР' : 'РЕЖИМ: ДЕНЬ'}</text>
+      ${pines}
 
       <!-- Rear L-wing if XL -->
       ${lWingSvg}
@@ -236,6 +238,7 @@ export function renderFacadeSVG(state) {
       <!-- Terrace / Foundation -->
       ${terraceSvg}
 
+      ${hero ? '' : `
       <!-- Architectural Dimension Lines (Width) -->
       <g stroke="${lineColor}" stroke-width="1">
         <line x1="${houseX}" y1="${groundY + 18}" x2="${houseX}" y2="${dimY + 8}" stroke-dasharray="3 3" />
@@ -244,7 +247,7 @@ export function renderFacadeSVG(state) {
         <line x1="${houseX - 4}" y1="${dimY + 4}" x2="${houseX + 4}" y2="${dimY - 4}" stroke-width="1.5" />
         <line x1="${houseX + houseW - 4}" y1="${dimY + 4}" x2="${houseX + houseW + 4}" y2="${dimY - 4}" stroke-width="1.5" />
       </g>
-      <text x="${houseX + houseW / 2}" y="${dimY - 8}" text-anchor="middle" fill="${textColor}" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="600">${totalWidthLabel}</text>
+      <text x="${houseX + houseW / 2}" y="${dimY - 8}" text-anchor="middle" fill="${textColor}" font-family="Manrope, sans-serif" font-size="13" font-weight="600" class="bp-dim">${totalWidthLabel}</text>
 
       <!-- Height Dimension -->
       <g stroke="${lineColor}" stroke-width="1">
@@ -252,11 +255,8 @@ export function renderFacadeSVG(state) {
         <line x1="${heightDimX - 5}" y1="${houseTopY - 12}" x2="${heightDimX + 5}" y2="${houseTopY - 12}" />
         <line x1="${heightDimX - 5}" y1="${houseBottomY}" x2="${heightDimX + 5}" y2="${houseBottomY}" />
       </g>
-      <text x="${heightDimX + 8}" y="${houseTopY + houseH / 2}" fill="${textColor}" font-family="'JetBrains Mono', monospace" font-size="10.5">3 100</text>
+      <text x="${heightDimX + 8}" y="${houseTopY + houseH / 2}" fill="${textColor}" font-family="Manrope, sans-serif" font-size="12" class="bp-dim bp-minor">3 100</text>`}
 
-      <!-- Footer Specs -->
-      <text x="32" y="476" fill="${lineColor}" font-family="'JetBrains Mono', monospace" font-size="11">ГЛУБИНА ${formatMm(depthMm)} ММ · ${hasGlazing ? 'ПАНОРАМНОЕ ОСТЕКЛЕНИЕ' : 'СТАНДАРТНЫЕ ОКНА'}${hasTerrace ? ' · ТЕРРАСА 18 М²' : ''}</text>
-      ${smartBadge}
     </svg>
   `.trim();
 }
@@ -265,7 +265,7 @@ export function renderFacadeSVG(state) {
  * Renders a crisp 2D architectural floorplan blueprint SVG with live widthMm x depthMm scaling,
  * proportional room areas, doors, optional sauna room, optional terrace decking, and glazing markers.
  */
-export function renderFloorplanSVG(state) {
+export function renderFloorplanSVG(state, { compact = false } = {}) {
   const mod = getModuleById(state.moduleId);
   const { widthMm, depthMm } = clampDimensions(state.widthMm, state.depthMm, mod);
   const houseArea = computeHouseArea(widthMm, depthMm, mod.layout);
@@ -277,7 +277,7 @@ export function renderFloorplanSVG(state) {
 
   const ink = '#1e293b';
   const accent = '#b85d38';
-  const muted = '#64748b';
+  const muted = '#556274';
   const glass = '#0284c7';
 
   // Continuously map widthMm (5000..15000) & depthMm (4000..10000) to SVG canvas
@@ -307,10 +307,10 @@ export function renderFloorplanSVG(state) {
     roomsSvg = `
       <line x1="${splitX}" y1="${y0}" x2="${splitX}" y2="${y0 + planH}" stroke="${ink}" stroke-width="3" />
       <line x1="${splitX}" y1="${bathY}" x2="${x0 + planW}" y2="${bathY}" stroke="${ink}" stroke-width="3" />
-      <text x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="13" font-weight="700">Гостиная-студия</text>
-      <text x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 + 14}" text-anchor="middle" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="11">${fmtArea(0.66)}</text>
-      <text x="${splitX + (x0 + planW - splitX) / 2}" y="${y0 + (bathY - y0) / 2 + 4}" text-anchor="middle" fill="${hasSauna ? accent : ink}" font-size="11.5" font-weight="600">${hasSauna ? 'С/У + Сауна' : 'Санузел'}</text>
-      <text x="${splitX + (x0 + planW - splitX) / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="600">Прихожая</text>
+      <text class="bp-room" x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="13" font-weight="700">Гостиная-студия</text>
+      <text class="bp-minor" x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 + 14}" text-anchor="middle" fill="${muted}" font-family="Manrope, sans-serif" font-size="11">${fmtArea(0.66)}</text>
+      <text class="bp-room" x="${splitX + (x0 + planW - splitX) / 2}" y="${y0 + (bathY - y0) / 2 + 4}" text-anchor="middle" fill="${hasSauna ? accent : ink}" font-size="11.5" font-weight="600">${hasSauna ? 'С/У + Сауна' : 'Санузел'}</text>
+      <text class="bp-room" x="${splitX + (x0 + planW - splitX) / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="600">Прихожая</text>
     `;
   } else if (mod.id === 'm48') {
     const splitX = x0 + Math.round(planW * 0.55);
@@ -320,16 +320,16 @@ export function renderFloorplanSVG(state) {
     roomsSvg = `
       <line x1="${splitX}" y1="${y0}" x2="${splitX}" y2="${y0 + planH}" stroke="${ink}" stroke-width="3" />
       <line x1="${splitX}" y1="${bathY}" x2="${x0 + planW}" y2="${bathY}" stroke="${ink}" stroke-width="3" />
-      <text x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="13.5" font-weight="700">Кухня-гостиная</text>
-      <text x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 + 14}" text-anchor="middle" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="11">${fmtArea(0.52)}</text>
-      <text x="${splitX + rightW / 2}" y="${y0 + (bathY - y0) / 2 - 2}" text-anchor="middle" fill="${ink}" font-size="12.5" font-weight="700">Спальня</text>
-      <text x="${splitX + rightW / 2}" y="${y0 + (bathY - y0) / 2 + 14}" text-anchor="middle" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="10.5">${fmtArea(0.28)}</text>
+      <text class="bp-room" x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="13.5" font-weight="700">Кухня-гостиная</text>
+      <text class="bp-minor" x="${x0 + (splitX - x0) / 2}" y="${y0 + planH / 2 + 14}" text-anchor="middle" fill="${muted}" font-family="Manrope, sans-serif" font-size="11">${fmtArea(0.52)}</text>
+      <text class="bp-room" x="${splitX + rightW / 2}" y="${y0 + (bathY - y0) / 2 - 2}" text-anchor="middle" fill="${ink}" font-size="12.5" font-weight="700">Спальня</text>
+      <text class="bp-minor" x="${splitX + rightW / 2}" y="${y0 + (bathY - y0) / 2 + 14}" text-anchor="middle" fill="${muted}" font-family="Manrope, sans-serif" font-size="10.5">${fmtArea(0.28)}</text>
       ${hasSauna
         ? `<line x1="${splitX + saunaW}" y1="${bathY}" x2="${splitX + saunaW}" y2="${y0 + planH}" stroke="${accent}" stroke-width="2.5" />
            <rect x="${splitX + 2}" y="${bathY + 2}" width="${saunaW - 4}" height="${y0 + planH - bathY - 4}" fill="${accent}" fill-opacity="0.12" />
-           <text x="${splitX + saunaW / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${accent}" font-size="11" font-weight="700">Сауна</text>
-           <text x="${splitX + saunaW + (rightW - saunaW) / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11" font-weight="600">С/У</text>`
-        : `<text x="${splitX + rightW / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="600">Санузел · Холл</text>`}
+           <text class="bp-room" x="${splitX + saunaW / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${accent}" font-size="11" font-weight="700">Сауна</text>
+           <text class="bp-room" x="${splitX + saunaW + (rightW - saunaW) / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11" font-weight="600">С/У</text>`
+        : `<text class="bp-room" x="${splitX + rightW / 2}" y="${bathY + (y0 + planH - bathY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="600">Санузел · Холл</text>`}
     `;
   } else if (mod.id === 'l72') {
     const x1 = x0 + Math.round(planW * 0.32);
@@ -341,17 +341,17 @@ export function renderFloorplanSVG(state) {
       <line x1="${x1}" y1="${y0}" x2="${x1}" y2="${y0 + planH}" stroke="${ink}" stroke-width="3" />
       <line x1="${x2}" y1="${y0}" x2="${x2}" y2="${y0 + planH}" stroke="${ink}" stroke-width="3" />
       <line x1="${x2}" y1="${midY}" x2="${x0 + planW}" y2="${midY}" stroke="${ink}" stroke-width="3" />
-      <text x="${x0 + (x1 - x0) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="12" font-weight="700">Спальня 1</text>
-      <text x="${x0 + (x1 - x0) / 2}" y="${y0 + planH / 2 + 13}" text-anchor="middle" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="10.5">${fmtArea(0.24)}</text>
-      <text x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="12.5" font-weight="700">Гостиная</text>
-      <text x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 + 13}" text-anchor="middle" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="10.5">${fmtArea(0.39)}</text>
-      <text x="${x2 + rightW / 2}" y="${y0 + (midY - y0) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="700">Спальня 2</text>
+      <text class="bp-room" x="${x0 + (x1 - x0) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="12" font-weight="700">Спальня 1</text>
+      <text class="bp-minor" x="${x0 + (x1 - x0) / 2}" y="${y0 + planH / 2 + 13}" text-anchor="middle" fill="${muted}" font-family="Manrope, sans-serif" font-size="10.5">${fmtArea(0.24)}</text>
+      <text class="bp-room" x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="12.5" font-weight="700">Гостиная</text>
+      <text class="bp-minor" x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 + 13}" text-anchor="middle" fill="${muted}" font-family="Manrope, sans-serif" font-size="10.5">${fmtArea(0.39)}</text>
+      <text class="bp-room" x="${x2 + rightW / 2}" y="${y0 + (midY - y0) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="700">Спальня 2</text>
       ${hasSauna
         ? `<rect x="${x2 + 2}" y="${midY + 2}" width="${saunaW - 4}" height="${y0 + planH - midY - 4}" fill="${accent}" fill-opacity="0.12" />
            <line x1="${x2 + saunaW}" y1="${midY}" x2="${x2 + saunaW}" y2="${y0 + planH}" stroke="${accent}" stroke-width="2.5" />
-           <text x="${x2 + saunaW / 2}" y="${midY + (y0 + planH - midY) / 2 + 4}" text-anchor="middle" fill="${accent}" font-size="10.5" font-weight="700">Сауна</text>
-           <text x="${x2 + saunaW + (rightW - saunaW) / 2}" y="${midY + (y0 + planH - midY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="10.5" font-weight="600">С/У</text>`
-        : `<text x="${x2 + rightW / 2}" y="${midY + (y0 + planH - midY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11" font-weight="600">С/У · Холл</text>`}
+           <text class="bp-room" x="${x2 + saunaW / 2}" y="${midY + (y0 + planH - midY) / 2 + 4}" text-anchor="middle" fill="${accent}" font-size="10.5" font-weight="700">Сауна</text>
+           <text class="bp-room" x="${x2 + saunaW + (rightW - saunaW) / 2}" y="${midY + (y0 + planH - midY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="10.5" font-weight="600">С/У</text>`
+        : `<text class="bp-room" x="${x2 + rightW / 2}" y="${midY + (y0 + planH - midY) / 2 + 4}" text-anchor="middle" fill="${ink}" font-size="11" font-weight="600">С/У · Холл</text>`}
     `;
   } else {
     // XL96 L-shape
@@ -363,11 +363,11 @@ export function renderFloorplanSVG(state) {
       <line x1="${x0 + 3}" y1="${y0 + planH}" x2="${x0 + wingW - 3}" y2="${y0 + planH}" stroke="#ffffff" stroke-width="6" />
       <line x1="${x1}" y1="${y0}" x2="${x1}" y2="${y0 + planH}" stroke="${ink}" stroke-width="3" />
       <line x1="${x2}" y1="${y0}" x2="${x2}" y2="${y0 + planH}" stroke="${ink}" stroke-width="3" />
-      <text x="${x0 + wingW / 2}" y="${y0 + planH / 2}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="700">Мастер-спальня</text>
-      <text x="${x0 + wingW / 2}" y="${y0 + planH + wingH / 2 + 4}" text-anchor="middle" fill="${hasSauna ? accent : ink}" font-size="11" font-weight="700">${hasSauna ? 'SPA + Сауна' : 'Кабинет'}</text>
-      <text x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="12.5" font-weight="700">Гостиная</text>
-      <text x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 + 13}" text-anchor="middle" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="10.5">${fmtArea(0.36)}</text>
-      <text x="${x2 + (x0 + planW - x2) / 2}" y="${y0 + planH / 2}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="700">Спальня 2</text>
+      <text class="bp-room" x="${x0 + wingW / 2}" y="${y0 + planH / 2}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="700">Мастер-спальня</text>
+      <text class="bp-room" x="${x0 + wingW / 2}" y="${y0 + planH + wingH / 2 + 4}" text-anchor="middle" fill="${hasSauna ? accent : ink}" font-size="11" font-weight="700">${hasSauna ? 'SPA + Сауна' : 'Кабинет'}</text>
+      <text class="bp-room" x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 - 4}" text-anchor="middle" fill="${ink}" font-size="12.5" font-weight="700">Гостиная</text>
+      <text class="bp-minor" x="${x1 + (x2 - x1) / 2}" y="${y0 + planH / 2 + 13}" text-anchor="middle" fill="${muted}" font-family="Manrope, sans-serif" font-size="10.5">${fmtArea(0.36)}</text>
+      <text class="bp-room" x="${x2 + (x0 + planW - x2) / 2}" y="${y0 + planH / 2}" text-anchor="middle" fill="${ink}" font-size="11.5" font-weight="700">Спальня 2</text>
     `;
   }
 
@@ -388,7 +388,7 @@ export function renderFloorplanSVG(state) {
       <g>
         <rect x="${terraceX}" y="${terraceY}" width="${terraceW}" height="${terraceH}" fill="#f5ede1" stroke="#8a6845" stroke-width="2" stroke-dasharray="6 3" />
         ${terraceLines.join('')}
-        <text x="${terraceX + terraceW / 2}" y="${terraceY + terraceH / 2 + 4}" text-anchor="middle" fill="#6b4d2e" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700">ТЕРРАСА · 18 м²</text>
+        <text x="${terraceX + terraceW / 2}" y="${terraceY + terraceH / 2 + 4}" text-anchor="middle" fill="#6b4d2e" font-family="Manrope, sans-serif" font-size="11" font-weight="700" class="bp-room">ТЕРРАСА · 18 м²</text>
       </g>
     `
     : '';
@@ -402,9 +402,13 @@ export function renderFloorplanSVG(state) {
     : '';
 
   const totalPlanDepthPx = planH + wingH;
+  // На телефоне кадрируем по самому плану, чтобы подписи читались
+  const viewBox = compact
+    ? `${x0 - 48} ${y0 - 62} ${planW + 66} ${planH + Math.max(wingH, hasTerrace ? 72 : 0) + 80}`
+    : '0 0 800 500';
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="2D-планировка ${mod.title} ${formatMm(widthMm)}x${formatMm(depthMm)} мм">
+    <svg xmlns="http://www.w3.org/2000/svg" class="bp-plan" viewBox="${viewBox}" role="img" aria-label="2D-планировка ${mod.title} ${formatMm(widthMm)}x${formatMm(depthMm)} мм">
       <defs>
         <pattern id="bpGrid" width="20" height="20" patternUnits="userSpaceOnUse">
           <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#d9d2c5" stroke-width="0.7" />
@@ -412,12 +416,8 @@ export function renderFloorplanSVG(state) {
       </defs>
 
       <!-- Architectural Blueprint Paper -->
-      <rect width="800" height="500" fill="#faf8f3" />
-      <rect width="800" height="500" fill="url(#bpGrid)" />
-
-      <!-- Header -->
-      <text x="32" y="34" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">ПЛАНИРОВКА 2D // ${mod.code} · ${houseArea} М²${hasTerrace ? ' + 18 М² ТЕРРАСА' : ''}</text>
-      <text x="768" y="34" text-anchor="end" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="11">РАЗМЕРЫ В ММ</text>
+      <rect x="-400" y="-250" width="1600" height="1000" fill="#faf8f3" />
+      <rect x="-400" y="-260" width="1600" height="1020" fill="url(#bpGrid)" />
 
       <!-- Main Outer Walls -->
       <rect x="${x0}" y="${y0}" width="${planW}" height="${planH}" fill="#ffffff" stroke="${ink}" stroke-width="5" />
@@ -434,7 +434,7 @@ export function renderFloorplanSVG(state) {
         <line x1="${x0}" y1="${y0 - 34}" x2="${x0}" y2="${y0 - 8}" />
         <line x1="${x0 + planW}" y1="${y0 - 34}" x2="${x0 + planW}" y2="${y0 - 8}" />
       </g>
-      <text x="${x0 + planW / 2}" y="${y0 - 32}" text-anchor="middle" fill="${ink}" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="600">${formatMm(widthMm)} мм</text>
+      <text x="${x0 + planW / 2}" y="${y0 - 32}" text-anchor="middle" fill="${ink}" font-family="Manrope, sans-serif" font-size="13" font-weight="600" class="bp-dim">${formatMm(widthMm)} мм</text>
 
       <!-- Left Depth Dimension -->
       <g stroke="${muted}" stroke-width="1">
@@ -442,10 +442,10 @@ export function renderFloorplanSVG(state) {
         <line x1="${x0 - 34}" y1="${y0}" x2="${x0 - 10}" y2="${y0}" />
         <line x1="${x0 - 34}" y1="${y0 + totalPlanDepthPx}" x2="${x0 - 10}" y2="${y0 + totalPlanDepthPx}" />
       </g>
-      <text x="${x0 - 36}" y="${y0 + totalPlanDepthPx / 2}" text-anchor="end" fill="${ink}" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600">${formatMm(depthMm)} мм</text>
+      <text x="${x0 - 36}" y="${y0 + totalPlanDepthPx / 2}" text-anchor="end" fill="${ink}" font-family="Manrope, sans-serif" font-size="13" font-weight="600" class="bp-dim bp-minor">${formatMm(depthMm)} мм</text>
 
       <!-- Legend -->
-      <text x="32" y="476" fill="${muted}" font-family="'JetBrains Mono', monospace" font-size="11">
+      <text class="bp-minor" x="32" y="476" fill="${muted}" font-family="Manrope, sans-serif" font-size="11">
         ${hasGlazing ? '■ СИНИЙ КОНТУР: ПАНОРАМНОЕ ОСТЕКЛЕНИЕ  ' : ''}${hasFloorHeat ? '■ ТЁПЛЫЙ ПОЛ: АКТИВЕН  ' : ''}${hasSauna ? '■ САУНА: ВКЛЮЧЕНА' : ''}
       </text>
     </svg>
